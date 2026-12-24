@@ -12,7 +12,7 @@ export const ROOMS = { red: 1, green: 2, blue: 3, yellow: 4, pink: 5, white: 6, 
 /* the page writes here, the scene reads it every frame */
 export const stay = { s: 0, still: false, hidden: false, focus: null, free: null, paint: '#1f4a3a', ready: false, calm: false, onroom: null };
 
-let gl, canvas, W = 0, H = 0, tall_ = false, scale = 1, tier = 2, man, tex, P = {}, T = {}, chunks = [], keys = [], lampsBuf, nLamps = 0, refl, t0 = 0, last = 0, sm = -1, fk = 0, fcam = null, px = 0, py = 0, qx = 0, qy = 0, dirty = true, lost = false;
+let gl, canvas, W = 0, H = 0, tall_ = false, scale = 1, tier = 2, man, tex, P = {}, T = {}, chunks = [], keys = [], lampsBuf, nLamps = 0, refl, t0 = 0, last = 0, sm = -1, fk = 0, fcam = null, px = 0, py = 0, qx = 0, qy = 0, dirty = true, lost = false, sharp = false;
 const on = new Float32Array(16).fill(1), want = new Float32Array(16).fill(1), touched = new Map(), paint = lin(stay.paint);
 
 /* ---------- small maths ---------- */
@@ -57,9 +57,9 @@ const flatEnv = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_
 export async function start(c, base = '', progress = () => {}, first = () => {}) {
   canvas = c; const probe = document.createElement('canvas').getContext('webgl2'); if (!probe) throw Error('no webgl2'); const ex = probe.getExtension('WEBGL_debug_renderer_info'), name = String(ex ? probe.getParameter(ex.UNMASKED_RENDERER_WEBGL) : probe.getParameter(probe.RENDERER)); probe.getExtension('WEBGL_lose_context')?.loseContext();
   const phone = matchMedia('(pointer:coarse)').matches && min(innerWidth, innerHeight) < 820, small = /HD Graphics|SwiftShader|llvmpipe|Basic Render|Mali-(4|T|G3|G5)|Adreno \(TM\) ([345]|61)/.test(name); tier = stay.tier ?? (phone ? 0 : small ? 1 : 2); stay.gpu = name; stay.tier = tier;
-  gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!stay.keep }); if (!gl) throw Error('no webgl2');
+  gl = canvas.getContext('webgl2', { antialias: tier !== 1, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!stay.keep }); if (!gl) throw Error('no webgl2');
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; stay.onlost?.(); });
-  scale = tier === 2 ? 1 : tier === 1 ? .85 : 1; fbo = gl.createFramebuffer(); vaoNone = gl.createVertexArray(); const fine = tier > 0;
+  scale = tier === 1 ? .76 : 1; fbo = gl.createFramebuffer(); vaoNone = gl.createVertexArray(); const fine = tier > 1;
   P = { pack: program(G.blitV, G.packF, 'pack'), L: program(G.solidV(false), G.solidF(false, fine), 'L'), V: program(G.solidV(true), G.solidF(true, false), 'V'), G: program(G.solidV(true), G.glassF, 'G'), sky: program(G.skyV, G.skyF, 'sky'), W: program(G.waterV, G.waterF, 'W'), glow: program(G.glowV, G.glowF, 'glow') };
   const ext = gl.getExtension('KHR_parallel_shader_compile'); resize(); tell = () => progress(clamp(loaded.got / loaded.all));
   const [m, tx] = await Promise.all([get(base + 'data/house.json').then(r => r.json()), get(base + 'tex/tex.json').then(r => r.json()), decoder()]); man = m; tex = tx; loaded.all = m.front + m.inside;
@@ -81,7 +81,7 @@ function setup() {
   for (const k in box) { B0.set(box[k].slice(0, 3), k * 3); B1.set(box[k].slice(3), k * 3); } tex.mats.forEach((m, i) => { mats.set(m.slice(0, 4), i * 4); mats2.set([m[4], m[5], 0, 0], i * 4); });
   const L = man.lamps, q = new Float32Array(L.length * 8); L.forEach((l, i) => q.set([...l.p, l.s, l.room, l.k === 'flame' ? 1 : 0, l.g === 'leafL' ? -1 : l.g === 'leafR' ? 1 : 0, 0], i * 8)); nLamps = L.length; const b = gl.createBuffer(), c = gl.createBuffer(); lampsBuf = gl.createVertexArray(); gl.bindVertexArray(lampsBuf); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, c); gl.bufferData(gl.ARRAY_BUFFER, q, gl.STATIC_DRAW); for (const i of [1, 2]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
 }
-export function resize() { if (!canvas || !gl) return; const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, cap = tier === 2 ? 3.2e6 : tier === 1 ? 1.7e6 : 1.5e6, d = min(stay.dpr || devicePixelRatio || 1, tier === 2 ? 1.75 : tier === 1 ? 1 : 2), k = min(1, sqrt(cap / (w * h * d * d))) * scale; const nw = max(2, round(w * d * k)), nh = max(2, round(h * d * k)); if (nw !== W || nh !== H) { W = canvas.width = nw; H = canvas.height = nh; if (refl) { gl.deleteTexture(refl.t); gl.deleteRenderbuffer(refl.z); gl.deleteFramebuffer(refl.f); refl = null; } } tall_ = !stay.window && w / h < 1.15; prep(w / h); dirty = true; }
+export function resize() { if (!canvas || !gl) return; const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, cap = tier === 2 ? 3.2e6 : tier === 1 ? 1.7e6 : 1.5e6, d = min(stay.dpr || devicePixelRatio || 1, tier === 2 ? 1.75 : tier === 1 ? 1 : 2), k = sharp ? min(1.6, sqrt(2.3e6 / (w * h * d * d))) : min(1, sqrt(cap / (w * h * d * d))) * scale; const nw = max(2, round(w * d * k)), nh = max(2, round(h * d * k)); if (nw !== W || nh !== H) { W = canvas.width = nw; H = canvas.height = nh; if (refl) { gl.deleteTexture(refl.t); gl.deleteRenderbuffer(refl.z); gl.deleteFramebuffer(refl.f); refl = null; } } tall_ = !stay.window && w / h < 1.15; prep(w / h); dirty = true; }
 function prep(asp) { const src = stay.window ? framed : tall_ ? tall : wide; let y0 = 0; keys = src.map(([s, x, y, z, a, b, c, f, sx, sy]) => { const dx = a - x, dy = b - y, dz = c - z; let yaw = atan2(dx, -dz); while (yaw - y0 > PI) yaw -= 2 * PI; while (yaw - y0 < -PI) yaw += 2 * PI; y0 = yaw; const ref = stay.window ? .92 : tall_ ? .56 : 1.78; let g = f; if (asp < ref) g = min(tall_ ? 84 : 74, 2 * Math.atan(tan(f * RAD / 2) * (tall_ || stay.window ? ref / asp : mix(1, ref / asp, .8))) / RAD); return [s, x, y, z, yaw, atan2(dy, hypot(dx, dz)), g, sx * (tall_ ? 1 : clamp((asp - .95) / .5)), sy]; }); }
 
 /* ---------- one frame ---------- */
@@ -124,11 +124,14 @@ export function step(dt) { /* move everything towards where it should be */
   const s = stay.s; if (sm < 0 || abs(s - sm) > 2.6 || stay.still) sm = s; else sm += (s - sm) * (1 - exp(-dt * 7)); if (abs(s - sm) < 1e-4) sm = s; const k = 1 - exp(-dt * 3); qx += (px - qx) * k; qy += (py - qy) * k; const L = mode(sm).l;
   for (let i = 1; i < 16; i++) { let w = L; if (stay.free && sm > 11.5 && i < 7) w = stay.free[i] ? 1 : 0; if (touched.has(i)) w = touched.get(i); want[i] = w; on[i] += (want[i] - on[i]) * (1 - exp(-dt * (i < 7 ? 5 : 4))); }
   fk += ((stay.focus && sm > 11.5 ? 1 : 0) - fk) * (1 - exp(-dt * 3.2)); if (fk < .001) fk = 0; const p = lin(stay.paint); for (let i = 0; i < 3; i++) paint[i] += (p[i] - paint[i]) * (1 - exp(-dt * 6)); }
-let busy = 0, odd = false, half = false;
+let busy = 0, odd = false, half = false, clock = 0, skip = 0;
+/* older computers: a lighter picture while something moves, then one large, clean one when it stops */
+const moving = () => abs(stay.s - sm) > 1.5e-3 || abs((stay.at ?? -1) - sm) > 1e-5 || abs((stay.focus && sm > 11.5 ? 1 : 0) - fk) > .002 || on.some((v, i) => i && abs(v - want[i]) > .004) || lin(stay.paint).some((v, i) => abs(v - paint[i]) > .002) || sm > 9.2 && sm < 11.25 || !stay.full;
 function frame(now) {
-  if (lost) return; requestAnimationFrame(frame); if (stay.hidden || document.hidden) { last = now; return; }
+  if (lost) return; requestAnimationFrame(frame); if (stay.hidden || document.hidden) { last = now; dirty = true; return; }
+  if (tier === 1) { px = py = 0; step(0); if (moving() || dirty) { busy = now; dirty = false; if (sharp) { sharp = false; resize(); dirty = false; skip = 3; last = now - 16; } } else if (sharp) { last = now; return; } else if (now - busy > 260) { step(.016); sharp = true; resize(); dirty = false; render(sm, clock); stay.at = sm; last = now; return; } }
   if (abs(stay.s - sm) > 1e-3 || stay.focus !== was || abs(px - qx) > .01) { busy = now; was = stay.focus; } half = tier === 0 && now - busy > 3500; if (half && (odd = !odd)) return; /* a phone at rest gets every other frame */
-  const dt = min(.05, (now - last) / 1000); last = now; if (!half) stat.ms = mix(stat.ms, dt * 1000, .06); step(dt); render(sm, (now - t0) / 1000); stay.at = sm; if (stay.rooms && ++seenFrames > 50) { if (stat.ms > 21.5 && scale > .5) { slow++; if (slow > 26) { scale = max(.5, scale * .86); slow = 0; seenFrames = 0; stat.ms = 16; resize(); } } else slow = max(0, slow - 1); } }
+  const dt = min(.05, (now - last) / 1000); last = now; clock += dt; if (skip) skip--; else if (!half) stat.ms = mix(stat.ms, dt * 1000, .06); step(dt); render(sm, tier === 1 ? clock : (now - t0) / 1000); stay.at = sm; if (stay.rooms && ++seenFrames > 50) { if (stat.ms > 21.5 && scale > .5) { slow++; if (slow > 26) { scale = max(.5, scale * .86); slow = 0; seenFrames = 0; stat.ms = 16; resize(); } } else slow = max(0, slow - 1); } }
 
 /* ---------- touching things ---------- */
 /* the colour of the haze at a place on the route, for the page to borrow */
