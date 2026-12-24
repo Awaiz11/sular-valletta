@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sular Valletta</title>
+<meta name="claude:search" content="Website for Sular, an imagined six-room hotel in an old limestone townhouse in Valletta, Malta. Scrolling takes the front off a 3D house and moves through it floor by floor, from breakfast on the roof to the cistern under the well, while the light goes from morning to night. Visitors compare the rooms, choose dates, and see which rooms still have their lights on in a demo booking.">
+<meta name="description" content="Six rooms in an old Valletta house, from the roof terrace down to the well. Open the front, look round, and see which rooms are free.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="Sular, six rooms in an old Valletta house">
+<meta property="og:description" content="Open the front of the house, look round floor by floor, and see which rooms still have their lights on.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sular-valletta.vercel.app/">
+<meta property="og:image" content="https://sular-valletta.vercel.app/img/share.jpg">
+<meta property="og:image:alt" content="A limestone house in Valletta with its front swung open, showing a different coloured room on every floor.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e9f1f3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231f4a3a'/%3E%3Cpath d='M9 27V10h8V5h6v22Z' fill='%23fff'/%3E%3Cpath d='M9 15.500h14M9 21h14' stroke='%231f4a3a' stroke-width='1.500'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/imbue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ysabeau.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#rooms">Skip the tour and go to the rooms</a>
+
+<header id="bar">
+  <a class="mark" href="#top" aria-label="Sular, back to the street">
+    <svg viewBox="0 0 24 36" aria-hidden="true"><path class="shell" d="M1.500 34.500v-26h13v-7h8v33Z"/><path class="fl" data-f="roof" d="M3.300 9.700h9v3h-9z"/><path class="fl" data-f="top" d="M15.700 2.700h5.600v9.800h-5.600z"/><path class="fl" data-f="second" d="M2.700 13.700h18.600v5H2.700z"/><path class="fl" data-f="first" d="M2.700 19.900h18.600v5H2.700z"/><path class="fl" data-f="ground" d="M2.700 26.100h18.600v3.500H2.700z"/><path class="fl" data-f="cellar" d="M2.700 30.800h18.600v2.500H2.700z"/></svg>
+    <span>Sular</span>
+  </a>
+  <div class="tools">
+    <button type="button" class="plain" id="openmenu" aria-expanded="false" aria-controls="menu">Menu</button>
+    <a class="btn small" href="#book">Check dates</a>
+  </div>
+</header>
+
+<div id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <button type="button" class="plain" id="closemenu">Close</button>
+  <div class="menubody">
+    <div>
+      <p class="lead">Take a key</p>
+      <div class="rack" id="menurack"></div>
+    </div>
+    <ul>
+      <li><a href="#top">The house, from the street</a></li>
+      <li><a href="#rooms">Rooms and prices</a></li>
+      <li><a href="#breakfast">Breakfast</a></li>
+      <li><a href="#outside">Outside the door</a></li>
+      <li><a href="#know">Good to know</a></li>
+      <li><a href="#book">Check dates</a></li>
+    </ul>
+  </div>
+</div>
+
+<div id="stage" aria-hidden="true">
+  <div id="poster"><picture><source media="(max-aspect-ratio: 115/100)" srcset="img/s0-t.webp"><img src="img/s0-w.webp" alt="" fetchpriority="high"></picture></div>
+  <canvas id="gl"></canvas>
+  <div id="dim"></div>
+</div>
+
+<nav id="floors" aria-label="Floors of the house"></nav>
+<p id="load" role="status" hidden></p>
+
+<main>
+  <div id="tour">
+    <section class="stop hero" data-s="0" id="top">
+      <div class="pin"><div class="words">
+        <h1><span>An old </span><span>Valletta house, </span><span>opened up</span></h1>
+        <p>Sular is Maltese for one floor of a house. We have five of them, six rooms, and a well that was here before the front door.</p>
+        <p class="go"><a class="btn" href="#book">Check dates</a><a class="btn line" href="#rooms">See the rooms</a></p>
+      </div>
+      <fieldset id="paints"><legend>Paint the balconies</legend></fieldset>
+      <p class="hint">Scroll to take the front off</p>
+      </div>
+    </section>
+
+    <section class="stop" data-s="1" id="open">
+      <div class="pin"><div class="words">
+        <h2>Go on, look inside</h2>
+        <p>From the street a Valletta house gives nothing away: a door, some shutters, a painted wooden balcony. So we took the front off. Start on the roof and work down, or go straight to a room.</p>
+        <p class="chips" id="chips"></p>
+      </div></div>
+    </section>
+
+    <section class="stop" data-s="2" id="roof">
+      <div class="pin"><div class="words">
+        <h2>Breakfast is up on the roof</h2>
+        <p>Eight until eleven, under the vine, with a church dome for a neighbour. There is always ftira, the flat Maltese loaf, and usually somebody’s washing.</p>
+        <p>It’s 70 steps up from the front door. The coffee makes the climb too.</p>
+      </div></div>
+    </section>
+
+    <section class="stop right room" data-s="3" data-room="white" id="white">
+      <div class="pin"><div class="words">
+        <h2>White Room</h2>
+        <p>Nearly every old house here has a washroom on the roof. This was ours. Now it’s a bed under muslin with a glass door onto the terrace, which puts you first in line for breakfast.</p>
+      </div></div>
+    </section>
+
+    <section class="stop right room" data-s="4" data-room="yellow" id="yellow">
+      <div class="pin"><div class="words">
+        <h2>Yellow Room</h2>
+        <p>Two proper single beds, for friends, sisters, or anyone who has ever shared with a kicker. The green wardrobe came up the front of the house on a rope. It was never going to come up the stairs.</p>
+      </div></div>
+    </section>
+
+    <section class="stop room" data-s="5" data-room="blue" id="blue">
+      <div class="pin"><div class="words">
+        <h2>Blue Room</h2>
+        <p>The quiet one. There’s a desk for postcards or, if you must, email, and a model boat on the shelf that everybody asks about. We don’t know who made it either.</p>
+      </div></div>
+    </section>
+
+    <section class="stop room" data-s="6" data-room="red" id="red">
+      <div class="pin"><div class="words">
+        <h2>Red Room</h2>
+        <p>Once the best parlour, with a painted balcony over the street for watching who comes home with whom. The four-poster is new. The chandelier isn’t, but it still works: tap it.</p>
+      </div></div>
+    </section>
+
+    <section class="stop right room" data-s="7" data-room="green" id="green">
+      <div class="pin"><div class="words">
+        <h2>Green Room</h2>
+        <p>A bath in the middle of the floor, a palm that is doing better than any of us, and the other painted balcony. Run the water at about six, when the sun comes down the street.</p>
+      </div></div>
+    </section>
+
+    <section class="stop right room" data-s="8" data-room="pink" id="pink">
+      <div class="pin"><div class="words">
+        <h2>Pink Room</h2>
+        <p>The only room with no stairs at all. Double doors open straight onto the courtyard, and the walk-in shower is lined with small pink tiles that never quite match.</p>
+      </div></div>
+    </section>
+
+    <section class="stop" data-s="9" id="courtyard">
+      <div class="pin"><div class="words">
+        <h2>The courtyard, after dark</h2>
+        <p>This is how a Maltese house breathes: shade all day, cool air all night. Take a glass and the table by the wall. The tree was here first.</p>
+        <p>So was the well. Do look down it.</p>
+      </div></div>
+    </section>
+
+    <section class="stop right" data-s="10" id="well">
+      <div class="pin"><div class="words">
+        <h2>Under the well</h2>
+        <p>The Knights who laid out Valletta made every house keep its own water, so under each one there is a cistern: a bell cut out of the rock and filled by rain from the roof.</p>
+        <p>Ours is lit, warm, and four strokes long.</p>
+      </div></div>
+    </section>
+
+    <section class="stop" data-s="11" id="cellar">
+      <div class="pin"><div class="words">
+        <h2>And the cellar</h2>
+        <p>As cool as a church in August. One long table, a wall of Maltese and Gozitan bottles, and two grapes to learn: Ġellewża for red, Girgentina for white.</p>
+        <p>Across the stairs are two loungers, warm towels and nobody talking.</p>
+      </div></div>
+    </section>
+  </div>
+
+  <div id="pages">
+    <section id="rooms" class="band white">
+      <div class="head">
+        <h2>Six rooms</h2>
+        <p>Two people to a room. Breakfast on the roof is in the price, and we ask for two nights or more.</p>
+      </div>
+      <div class="six" id="six" role="tablist" aria-label="Rooms"></div>
+      <div class="about" id="about" role="tabpanel" aria-live="polite"></div>
+      <details class="prices">
+        <summary>All prices by month</summary>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col" class="name">A night for two</th><th scope="col">November to March</th><th scope="col">April, May, October</th><th scope="col">June to September</th></tr></thead>
+          <tbody id="rates"></tbody>
+        </table></div>
+      </details>
+    </section>
+
+    <section id="breakfast" class="band pink">
+      <figure><img src="img/breakfast.webp" width="1208" height="1040" loading="lazy" decoding="async" alt="The breakfast table under the vine on the roof, laid for six, with sheets drying behind it and the city beyond."></figure>
+      <div class="text">
+        <h2>On the table at eight</h2>
+        <dl>
+          <div><dt>Ftira</dt><dd>Flat, chewy sourdough with a hole in the middle, still warm. UNESCO put it on its heritage list in 2020. We just put tomatoes on it.</dd></div>
+          <div><dt>Ġbejniet</dt><dd>Small round cheeses, plain or rolled in black pepper.</dd></div>
+          <div><dt>Whatever is ripe</dt><dd>Oranges in January, apricots in June, figs and prickly pears when the heat breaks.</dd></div>
+          <div><dt>Honey, capers, olive oil</dt><dd>All from the islands, which is where they taste right.</dd></div>
+          <div><dt>Coffee, or tea in a glass</dt><dd>The tea comes strong, sweet and milky, the way the corner bars make it.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="outside" class="band green">
+      <div class="text">
+        <h2>Then out of the door</h2>
+        <p>Valletta is about a kilometre long, so nothing here is more than a quarter of an hour on foot.</p>
+        <ol>
+          <li><time>09:00</time><h3>St John’s, before the crowd</h3><p>Plain as a fort outside, gilded to the ceiling inside, with a Caravaggio in the oratory. Open Monday to Saturday until 16:45, last entry 16:00. Adults pay €15.</p></li>
+          <li><time>12:00</time><h3>The noon gun</h3><p>A cannon goes off over the Grand Harbour from the Saluting Battery, and again at 16:00. Watch from the gardens above it.</p></li>
+          <li><time>15:00</time><h3>The boat to Birgu</h3><p>Ten or fifteen minutes across the harbour to the Three Cities, which were old before Valletta was drawn. In winter the last boats go at about seven, earlier on Sundays.</p></li>
+          <li><time>20:00</time><h3>Strait Street</h3><p>Sailors called it the Gut and spent their pay here. The bars are back, with better wine under the same narrow strip of sky.</p></li>
+        </ol>
+      </div>
+      <figure><img src="img/street.webp" width="940" height="1176" loading="lazy" decoding="async" alt="A painted wooden balcony and bougainvillea on the limestone front of the house, in evening sun."></figure>
+    </section>
+
+    <section id="know" class="band white">
+      <div><h2>Good to know</h2>
+        <figure><img src="img/reception.webp" width="1260" height="840" loading="lazy" decoding="async" alt="The reception: a green sofa, a tiled floor, a wall of books and a small rack of keys behind the desk."><figcaption>Somebody is at the desk from 08:00 to 22:00. Outside those hours, ring twice.</figcaption></figure></div>
+      <div class="qa">
+        <details open><summary>Is there a lift?</summary><p>No. A stone spiral stair goes all the way up: 24 steps to the first floor, 49 to the second and 70 to the roof. The Pink Room is on the ground floor with no steps inside, and we carry the bags whichever room you take.</p></details>
+        <details><summary>When can we arrive and leave?</summary><p>Rooms are ready from 14:00 and yours until 11:00 on the last day. Bags can come earlier and stay later. If you land after 22:00, tell us and somebody will wait up.</p></details>
+        <details><summary>How do we get here from the airport?</summary><p>It’s about ten kilometres. A taxi takes 15 to 20 minutes, the X4 bus about half an hour, and both stop at the city gate. From there it’s a short walk downhill, or we can send a car.</p></details>
+        <details><summary>What is the eco-contribution?</summary><p>A charge Malta adds for every adult and every night, paid at the house and passed on to the state. It has been €1.50 since July 2026. The 2027 budget raises it to €8 a night from 1 January, up to €64 a person.</p></details>
+        <details><summary>Can we bring children?</summary><p>Please do. Babies sleep in a cot for nothing. The stair is steep and open, so with small climbers the Pink Room is the easy choice.</p></details>
+        <details><summary>What if we have to cancel?</summary><p>It’s free until seven days before you arrive. After that we keep the first night.</p></details>
+      </div>
+    </section>
+  </div>
+
+  <section id="book" aria-labelledby="bookhead">
+    <div id="window"></div>
+    <div class="panel" id="panel">
+      <h2 id="bookhead">Which nights?</h2>
+      <p class="intro">Pick your dates and watch the house. Rooms that are free keep their lights on, the others go dark.</p>
+      <p class="demo">This is a design concept, so the calendar is made up and nothing gets booked or charged.</p>
+
+      <div id="steps">
+        <section id="step-dates" aria-label="Dates and guests">
+          <p id="only" hidden></p>
+          <div class="cal" id="cal"></div>
+          <p class="say" id="saydates" role="status"></p>
+          <div class="count"><span id="guestlabel">Guests</span><button type="button" id="less" aria-label="One guest fewer">−</button><output id="guests" aria-labelledby="guestlabel">2</output><button type="button" id="more" aria-label="One guest more">+</button><span class="note" id="need"></span></div>
+        </section>
+
+        <section id="step-rooms" hidden aria-labelledby="roomshead">
+          <h3 id="roomshead">Keys on the rack</h3>
+          <p class="say" id="sayrooms" role="status"></p>
+          <div class="keys" id="keys"></div>
+          <p class="whole" id="whole" hidden></p>
+        </section>
+
+        <section id="step-extras" hidden aria-labelledby="extrashead">
+          <h3 id="extrashead">Anything else?</h3>
+          <div class="extras" id="extras"></div>
+        </section>
+
+        <section id="step-price" hidden aria-labelledby="pricehead">
+          <h3 id="pricehead">What it comes to</h3>
+          <dl class="bill" id="bill"></dl>
+          <p class="note" id="eco"></p>
+        </section>
+
+        <form id="step-you" hidden novalidate aria-labelledby="youhead">
+          <h3 id="youhead">And you are?</h3>
+          <div class="field"><label for="who">Name</label><input id="who" name="name" autocomplete="name" required aria-describedby="who-e"><p class="err" id="who-e" hidden></p></div>
+          <div class="field"><label for="mail">Email</label><input id="mail" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="mail-e"><p class="err" id="mail-e" hidden></p></div>
+          <div class="field"><label for="when">Arriving</label><select id="when" name="arrival"><option>Before 14:00, to leave bags</option><option selected>Between 14:00 and 18:00</option><option>Between 18:00 and 22:00</option><option>After 22:00</option></select></div>
+          <div class="field"><label for="ask">Anything we should know <span class="note">(optional)</span></label><textarea id="ask" name="note" rows="3"></textarea></div>
+          <button class="btn lamp" type="submit">Book these nights</button>
+        </form>
+      </div>
+
+      <div id="done" hidden tabindex="-1"></div>
+    </div>
+
+    <div id="sum" hidden><p><b id="sumprice"></b><span id="sumwhat"></span></p><button type="button" class="btn lamp" id="next">Continue</button></div>
+    <button type="button" class="btn line" id="back" hidden>Back to the whole house</button>
+    <p id="tip" aria-hidden="true" hidden></p>
+  </section>
+</main>
+
+<footer>
+  <p class="big">Sular</p>
+  <p>The house, its rooms and its prices are imagined: this is a design concept, not a hotel you can stay in. The city outside is real, and its opening times and charges were checked in December 2026. Look again before you go.</p>
+  <p>Designed and built by <a href="https://portfolio1-hazel-seven.vercel.app/">Muhammad Aawaiz Ijaz</a></p>
+</footer>
+
+<noscript><style>#stage canvas,#floors,#paints,#book{display:none}</style></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
